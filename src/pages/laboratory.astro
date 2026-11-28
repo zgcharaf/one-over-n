@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import Surface from '../components/Surface.astro';
+---
+<Base title="Laboratory"><article class="article"><div class="eyebrow">Visual laboratory</div><h1>Ideas in motion.</h1><p>Explore mathematical structures and scientific concepts through interactive illustrations.</p><Surface/><h2>How uncertainty changes a distribution</h2><p>Change the standard deviation of a theoretical normal distribution. A larger value spreads probability over a wider range.</p><figure><svg id="normal" viewBox="0 0 340 190" role="img" aria-label="Normal probability density graph"></svg><label for="sigma">Standard deviation: <output id="value">1</output></label><input id="sigma" type="range" min=".5" max="2.5" step=".05" value="1" style="width:100%"/><figcaption>Theoretical probability density, not empirical data.</figcaption></figure></article></Base>
+<script>
+import * as d3 from 'd3';
+const input=document.querySelector<HTMLInputElement>('#sigma')!,out=document.querySelector('#value')!,svg=d3.select('#normal');const x=d3.scaleLinear().domain([-4,4]).range([35,330]),y=d3.scaleLinear().domain([0,.85]).range([155,10]);svg.append('g').attr('transform','translate(0,155)').call(d3.axisBottom(x).ticks(8));svg.append('g').attr('transform','translate(35,0)').call(d3.axisLeft(y).ticks(4));const curve=svg.append('path').attr('fill','none').attr('stroke','#405778').attr('stroke-width',2.5);function draw(){const s=Number(input.value);out.textContent=s.toFixed(2);curve.attr('d',d3.line<number>().x(x).y(v=>y(Math.exp(-v*v/(2*s*s))/(s*Math.sqrt(2*Math.PI))))(d3.range(-4,4.01,.04)))}input.addEventListener('input',draw);draw();
+</script>
