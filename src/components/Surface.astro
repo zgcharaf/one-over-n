@@ -1,0 +1,13 @@
+<figure><canvas data-surface role="img" aria-label="Animated mathematical wave surface"></canvas><figcaption><span>PLATE I — A mathematical landscape</span><button class="control" data-pause>Pause</button></figcaption></figure>
+<script>
+for(const canvas of document.querySelectorAll<HTMLCanvasElement>('[data-surface]')){
+ const ctx=canvas.getContext('2d'); if(!ctx) continue;
+ const button=canvas.parentElement?.querySelector<HTMLButtonElement>('[data-pause]');
+ let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,t=0,frame=0,last=0;
+ const draw=()=>{const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2);if(!w||!h)return;if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);const s=Math.min(w*.34,h*.53);
+ for(let axis=0;axis<2;axis++)for(let j=0;j<28;j++){ctx.beginPath();for(let i=0;i<90;i++){const a=i/89*2-1,b=j/27*2-1,u=axis?a:b,v=axis?b:a,z=.26*Math.sin(u*4+v*3+t)+.17*Math.cos(v*5-t);const x=w/2+(u-v*.45)*s,y=h/2+(u*.25+v*.45-z)*s;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.strokeStyle=j%7===0?'#405778':'#326B70';ctx.globalAlpha=j%7===0?.85:.35;ctx.lineWidth=j%7===0?1.2:.7;ctx.stroke()}ctx.globalAlpha=1;};
+ const tick=(ms:number)=>{if(paused||document.hidden){frame=0;last=0;return}t+=last?Math.min(ms-last,50)*.0005:0;last=ms;draw();frame=requestAnimationFrame(tick)};
+ const sync=()=>{if(button)button.textContent=paused?'Play':'Pause';if(frame)cancelAnimationFrame(frame);frame=0;last=0;draw();if(!paused&&!document.hidden)frame=requestAnimationFrame(tick)};
+ button?.addEventListener('click',()=>{paused=!paused;sync()});document.addEventListener('visibilitychange',sync);new ResizeObserver(draw).observe(canvas);sync();
+}
+</script>
