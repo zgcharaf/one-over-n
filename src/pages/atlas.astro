@@ -1,0 +1,5 @@
+---
+import Base from '../layouts/Base.astro';
+const fields=['Mathematics','Statistics','Computational science','Data science','Machine learning','Physics','Biology'];
+---
+<Base title="Atlas"><article class="article"><div class="eyebrow">Research atlas</div><h1>Unanswered questions.</h1><p>An expanding collection of scientific territories. Candidate questions are not yet established research gaps.</p>{fields.map((field,i)=><section class="entry"><div class="eyebrow">{String(i+1).padStart(2,'0')}</div><h2>{field}</h2><p>{i===0?'Differential uniformity over Galois rings':i===6?'Stochastic evolution of neocentromeres':i===1?'Measuring scientific neglect':'Exploration pending'}</p></section>)}</article></Base>
