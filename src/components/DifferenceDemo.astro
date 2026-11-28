@@ -1,8 +1,27 @@
-<figure class="difference-demo"><div style="display:flex;gap:12px;flex-wrap:wrap;font-size:15px"><label>Transformation <select data-function><option value="linear">Multiply by 3</option><option value="power">Fifth power</option></select></label><label>Input change <input data-shift type="range" min="1" max="6" value="1"/><output data-shift-value>1</output></label></div><svg data-bars viewBox="0 0 350 220" role="img" aria-label="Distribution of output differences"></svg><p data-result aria-live="polite" style="font-size:16px"></p><figcaption>Interactive example in arithmetic modulo seven, not a Galois-ring security test.</figcaption></figure>
+<figure class="science-plate difference-demo">
+<div class="eyebrow">Experiment 01 · Start with seven numbers</div>
+<h3>Same question. Different answers.</h3>
+<p class="plate-intro">Choose a rule and an input change. Follow the seven starting numbers through the calculation, then count the repeated answers.</p>
+<div class="plate-controls"><label>Rule <select data-function><option value="linear">Multiply by 3</option><option value="power">Raise to the fifth power</option></select></label><label>Input change <input data-shift type="range" min="1" max="6" value="1"/><output data-shift-value>1</output></label></div>
+<div class="plate-metrics"><div><strong data-rowmax>7</strong><span>largest count for this change</span></div><div><strong data-global>7</strong><span>largest count across all changes</span></div></div>
+<svg data-bars viewBox="0 0 520 230" role="img" aria-label="Distribution of output differences"></svg>
+<p data-result class="plate-result" aria-live="polite"></p>
+<details open><summary>Follow every calculation</summary><div class="ddt-scroll"><table class="worked-table"><thead><tr><th>Start x</th><th>Changed x+A</th><th>Old output</th><th>New output</th><th>Difference B</th></tr></thead><tbody data-rows></tbody></table></div></details>
+<figcaption>Fig. 1 — All arithmetic wraps around at 7. Both rules are reversible. The histogram shows exact counts, not a probability estimate.</figcaption></figure>
 <script>
 import * as d3 from 'd3';
 for(const root of document.querySelectorAll('.difference-demo')){
-const kind=root.querySelector<HTMLSelectElement>('[data-function]')!,shift=root.querySelector<HTMLInputElement>('[data-shift]')!,value=root.querySelector('[data-shift-value]')!,result=root.querySelector('[data-result]')!,svg=d3.select(root.querySelector('[data-bars]'));
-function draw(){const a=Number(shift.value),f=(x:number)=>kind.value==='linear'?3*x%7:x**5%7;const counts=Array(7).fill(0);for(let x=0;x<7;x++)counts[(f((x+a)%7)-f(x)+7)%7]++;value.textContent=String(a);result.textContent='Largest repetition count for this input change: '+Math.max(...counts)+' out of 7.';svg.selectAll('*').remove();const sx=d3.scaleBand<number>().domain(d3.range(7)).range([35,340]).padding(.25),sy=d3.scaleLinear().domain([0,7]).range([180,15]);svg.append('g').attr('transform','translate(0,180)').call(d3.axisBottom(sx));svg.append('g').attr('transform','translate(35,0)').call(d3.axisLeft(sy).ticks(7));svg.selectAll('rect').data(counts).join('rect').attr('x',(_,i)=>sx(i)!).attr('y',d=>sy(d)).attr('width',sx.bandwidth()).attr('height',d=>180-sy(d)).attr('fill',d=>d===Math.max(...counts)?'#405778':'#326B70');svg.append('text').attr('x',185).attr('y',215).attr('text-anchor','middle').attr('font-size',11).attr('fill','#292D2C').text('Output difference');}kind.addEventListener('change',draw);shift.addEventListener('input',draw);draw();
+const kind=root.querySelector<HTMLSelectElement>('[data-function]')!,shift=root.querySelector<HTMLInputElement>('[data-shift]')!,value=root.querySelector('[data-shift-value]')!,result=root.querySelector('[data-result]')!,svg=d3.select(root.querySelector<SVGSVGElement>('[data-bars]')),rows=root.querySelector<HTMLTableSectionElement>('[data-rows]')!;
+function draw(){const a=Number(shift.value),f=(x:number)=>kind.value==='linear'?3*x%7:x**5%7;
+const calc=(a:number)=>Array.from({length:7},(_,x)=>{const y=(x+a)%7;return [x,y,f(x),f(y),(f(y)-f(x)+7)%7]});
+const countsFor=(a:number)=>{const c=Array(7).fill(0);calc(a).forEach(r=>c[r[4]]++);return c};
+const counts=countsFor(a),max=Math.max(...counts),global=Math.max(...Array.from({length:6},(_,i)=>countsFor(i+1)).flat());
+value.textContent=String(a);root.querySelector('[data-rowmax]')!.textContent=String(max);root.querySelector('[data-global]')!.textContent=String(global);
+result.textContent=kind.value==='linear'?'All seven starting numbers give the same output change.':'The most common output change occurs '+max+' times. The worst count over all six possible input changes is '+global+'.';
+rows.replaceChildren();for(const r of calc(a)){const tr=rows.insertRow();r.forEach((v,i)=>{const td=tr.insertCell();td.textContent=String(v);if(i===4&&counts[v]===max)td.className='hit'})}
+svg.selectAll('*').remove();const sx=d3.scaleBand<number>().domain(d3.range(7)).range([42,510]).padding(.24),sy=d3.scaleLinear().domain([0,7]).range([181,15]);svg.append('g').attr('transform','translate(0,181)').call(d3.axisBottom(sx));svg.append('g').attr('transform','translate(42,0)').call(d3.axisLeft(sy).ticks(7));svg.selectAll('rect').data(counts).join('rect').attr('x',(_,i)=>sx(i)!).attr('y',d=>sy(d)).attr('width',sx.bandwidth()).attr('height',d=>181-sy(d)).attr('fill',d=>d===max?'#405778':'#326B70');
+svg.selectAll('text.bar-label').data(counts).join('text').attr('class','bar-label').attr('x',(_,i)=>sx(i)!+sx.bandwidth()/2).attr('y',d=>sy(d)-5).attr('text-anchor','middle').attr('font-size',12).attr('fill','#292D2C').text(d=>d||'');
+svg.append('text').attr('x',275).attr('y',218).attr('text-anchor','middle').attr('font-size',12).attr('fill','#292D2C').text('Output difference B');}
+kind.addEventListener('change',draw);shift.addEventListener('input',draw);draw();
 }
 </script>
