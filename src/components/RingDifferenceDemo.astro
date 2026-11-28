@@ -1,0 +1,55 @@
+---
+---
+<figure class="science-plate ring-demo">
+  <div class="eyebrow">Experiment 02 · The actual research problem</div>
+  <h3>Where do the ten solutions come from?</h3>
+  <p class="plate-intro">Every square represents one element of a 16-element ring. Select an input change and an output change to see exactly which elements satisfy the difference equation.</p>
+  <div class="plate-controls"><label>Input change A <select data-a></select></label><label>Output change B <select data-b></select></label><button class="control" data-reset>Show the 10-solution case</button></div>
+  <div class="plate-metrics"><div><strong data-count>10</strong><span>matching inputs</span></div><div><strong>16</strong><span>possible inputs</span></div><div><strong data-max>10</strong><span>maximum over all changes</span></div></div>
+  <svg data-groups viewBox="0 0 640 254" role="img" aria-label="Four residue classes containing four elements each"></svg>
+  <p data-explanation class="plate-result" aria-live="polite"></p>
+  <details><summary>Explore all 240 differential counts</summary><p class="plate-intro">Rows are nonzero input changes; columns are output changes. Darker squares indicate more repetitions. Choose a cell to inspect the corresponding inputs.</p><div class="ddt-scroll"><table data-ddt class="ddt" aria-label="Complete differential distribution table"></table></div></details>
+  <details><summary>How the ring and polynomial are computed</summary><p class="plate-intro">We represent an element by a + bt with a,b in {0,1,2,3}, use coefficients modulo 4 and replace t² by −t−1. The polynomial is F(x) = x² + (x⁴−x)(x²+1+x³). Every nonzero difference and every input is enumerated in the browser.</p></details>
+  <figcaption>Fig. 2 — Exact enumeration in GR(4,2) using a lifted irreducible polynomial t²+t+1. This is a finite example, not a proof for every ring.</figcaption>
+</figure>
+<script>
+const mod=(n:number)=>(n%4+4)%4;
+const pack=(a:number,b:number)=>mod(a)+4*mod(b);
+const add=(x:number,y:number)=>pack(x%4+y%4,(x>>2)+(y>>2));
+const sub=(x:number,y:number)=>pack(x%4-y%4,(x>>2)-(y>>2));
+const mul=(x:number,y:number)=>{const a=x%4,b=x>>2,c=y%4,d=y>>2;return pack(a*c-b*d,a*d+b*c-b*d)};
+const pow=(x:number,n:number)=>{let y=1;while(n--)y=mul(y,x);return y};
+const f=(x:number)=>add(pow(x,2),mul(sub(pow(x,4),x),add(add(pow(x,2),1),pow(x,3))));
+const res=(x:number)=>x%2+2*((x>>2)%2);
+const elements=Array.from({length:16},(_,i)=>i);
+const label=(x:number)=>{const a=x%4,b=x>>2;return [a?String(a):'',b?(b===1?'t':b+'t'):''].filter(Boolean).join('+')||'0'};
+const classes=['0','1','t','1+t'];
+const table=elements.map(a=>elements.map(b=>elements.filter(x=>sub(f(add(x,a)),f(x))===b)));
+const maximum=Math.max(...table.slice(1).flat().map(x=>x.length));
+const ns='http://www.w3.org/2000/svg';
+function node(tag:string,attrs:Record<string,string|number>,content?:string){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(content!==undefined)e.textContent=content;return e}
+for(const root of document.querySelectorAll('.ring-demo')){
+const a=root.querySelector<HTMLSelectElement>('[data-a]')!,b=root.querySelector<HTMLSelectElement>('[data-b]')!,svg=root.querySelector('[data-groups]')!,grid=root.querySelector<HTMLTableElement>('[data-ddt]')!;
+for(const x of elements){if(x)a.add(new Option(label(x),String(x)));b.add(new Option(label(x),String(x)))}
+a.value='1';b.value='1';
+const cells:HTMLButtonElement[][]=[];
+const head=grid.createTHead().insertRow();const corner=document.createElement('th');corner.textContent='A / B';head.append(corner);
+for(const x of elements){const th=document.createElement('th');th.scope='col';th.textContent=label(x);head.append(th)}
+const body=grid.createTBody();
+for(let i=1;i<16;i++){const tr=body.insertRow(),th=document.createElement('th');th.scope='row';th.textContent=label(i);tr.append(th);cells[i]=[];
+for(let j=0;j<16;j++){const c=table[i][j].length,btn=document.createElement('button');btn.textContent=String(c);btn.type='button';btn.style.background=c?'rgba(64,87,120,'+(0.10+0.07*c)+')':'transparent';btn.style.color=c>=7?'#fff':'#292D2C';btn.setAttribute('aria-label','A '+label(i)+', B '+label(j)+': '+c+' matches');btn.onclick=()=>{a.value=String(i);b.value=String(j);draw()};tr.insertCell().append(btn);cells[i][j]=btn}}
+function draw(){
+const A=Number(a.value),B=Number(b.value),matches=table[A][B],counts=classes.map((_,r)=>matches.filter(x=>res(x)===r).length);
+root.querySelector('[data-count]')!.textContent=String(matches.length);root.querySelector('[data-max]')!.textContent=String(maximum);
+svg.replaceChildren();
+classes.forEach((name,r)=>{const left=10+r*158;
+svg.append(node('rect',{x:left,y:35,width:146,height:166,fill:'none',stroke:'#D8C8B8'}),node('text',{x:left+73,y:22,'text-anchor':'middle','font-size':14,fill:'#405778'},'Residue '+name));
+elements.filter(x=>res(x)===r).forEach((x,i)=>{const hit=matches.includes(x),px=left+10+i%2*65,py=50+Math.floor(i/2)*67;svg.append(node('rect',{x:px,y:py,width:60,height:60,rx:2,fill:hit?'#405778':'#E9DCD0',stroke:hit?'#405778':'#D8C8B8'}),node('text',{x:px+30,y:py+34,'text-anchor':'middle','font-size':15,fill:hit?'#fff':'#685E56'},label(x)));});
+svg.append(node('text',{x:left+73,y:226,'text-anchor':'middle','font-size':16,'font-weight':600,fill:'#405778'},counts[r]+' / 4'));
+});
+root.querySelector('[data-explanation]')!.textContent='For A = '+label(A)+' and B = '+label(B)+': '+counts.join(' + ')+' = '+matches.length+' matching inputs.'+(A===1&&B===1?' The first two residue classes contribute all four lifts each. The other two contribute exactly one lift each.':'');
+for(let i=1;i<16;i++)for(let j=0;j<16;j++)cells[i][j].setAttribute('aria-pressed',String(i===A&&j===B));
+}
+a.onchange=draw;b.onchange=draw;root.querySelector<HTMLButtonElement>('[data-reset]')!.onclick=()=>{a.value='1';b.value='1';draw()};draw();
+}
+</script>
