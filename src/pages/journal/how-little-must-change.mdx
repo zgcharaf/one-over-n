@@ -1,0 +1,189 @@
+---
+layout: ../../layouts/Article.astro
+title: How little must change?
+category: Algorithms · Mathematics · Finance
+status: Research preprint v1.0 — not peer reviewed
+description: Finding the smallest repair to a changing network, and proving that nothing smaller can work.
+---
+import ExchangeLoop from '../../components/ExchangeLoop.astro';
+import SparseRepairDemo from '../../components/SparseRepairDemo.astro';
+import RepairEvidence from '../../components/RepairEvidence.astro';
+
+<p class="article-deck">When a network falls out of balance, how can we put it right without changing everything? And how can we know we have done the least possible work?</p>
+
+Imagine that you have €100. You exchange your euros for dollars, your dollars for pounds, and your pounds back into euros.
+
+Suppose you end up with €105.60. You have returned to the same currency with more money than you started with.
+
+In an idealized market, this is called arbitrage. Real markets are more complicated: prices move, trades cost money, and quoted rates may not be executable together.
+
+But the imaginary market gives us a remarkably useful mathematical idea. It leads to a question that has little to do with making money and much to do with repairing large systems.
+
+## The mathematics hiding in a currency exchange
+
+<ExchangeLoop />
+
+To calculate the amount of money at the end of the journey, we multiply the three exchange rates.
+
+Computers can instead take the negative logarithm of each rate. A logarithm converts multiplication into addition. The negative sign means a profitable loop becomes a loop whose numbers add up to less than zero.
+
+Mathematicians call that a **negative cycle**.
+
+This representation is useful because a currency market is a network: currencies are points, and available conversions are arrows joining those points. Each arrow carries a number, which we call its weight.
+
+Finding negative cycles is an established problem in computer science. Our investigation started there, but eventually led to a different question.
+
+## When yesterday's solution stops working
+
+Imagine a large network in which every point has been assigned a number. The numbers must obey rules along the arrows.
+
+For example, if an arrow from A to B has weight 3, the rule says that B's number cannot be more than A's number plus 3.
+
+A collection of numbers obeying every rule is called a **feasible potential**. Such rules can describe relationships between times, distances or other quantities.
+
+Now suppose some arrow weights change. The old numbers may no longer obey all the rules. We could compute a completely new assignment, but what if we want to preserve as many of the original numbers as possible?
+
+Think of a schedule: a few dependencies have changed, and we would rather move two appointments than rearrange everyone's day. That is an analogy for the mathematical objective, not a claim that the algorithm already solves every real scheduling problem.
+
+Our question is:
+
+**What is the smallest number of entries we must change to restore consistency?**
+
+Not the smallest total amount of change. Not the fastest repair we happen to find. The fewest entries that need to move at all.
+
+## The trap of fixing only what looks broken
+
+<SparseRepairDemo />
+
+Start with the first network. A must exceed B by at least one, and B must exceed C by at least one. All three numbers initially equal zero.
+
+It is tempting to move B, since it touches both broken arrows. But if A and C stay fixed, B would have to move down to satisfy the first rule and up to satisfy the second. It cannot do both.
+
+Allow A and C to move instead. Set A to 1, keep B at 0, and set C to −1. Both rules now hold.
+
+Two changes work. More importantly, one change cannot work. We have an exact minimum.
+
+Try the hidden-path example next. Only one arrow has a negative weight, but changing its nearby vertex B alone still fails. Adding the weights along A → B → C gives −1. Moving B changes one adjusted weight in one direction and the other in the opposite direction. Their sum stays negative.
+
+Finally, choose the impossible cycle. Around a closed loop, every correction appears once with a plus sign and once with a minus sign. They cancel. A negative cycle therefore cannot be repaired by changing the assigned numbers, even if we allow every number to move.
+
+These are three different outcomes: a repair, a repair that requires more or different changes, and a system with no feasible assignment at all.
+
+## How to search without trying every possibility
+
+Suppose we allow at most eleven entries to move.
+
+An obvious approach is to pick possible sets of entries and test them. But the number of possibilities grows rapidly. Worse, many different guesses fail for essentially the same reason.
+
+The algorithm developed in our working manuscript does something else. It learns from each failed attempt.
+
+First, it starts with a candidate set of entries allowed to change. Every other entry must remain fixed. Instead of repeatedly processing the whole network, it treats those fixed entries as a single reference point. This is possible because the corrections to all of them are zero.
+
+The smaller problem tells us one of three things: the candidate works, an actual negative cycle makes the system impossible, or a negative path joins two entries we have left unchanged.
+
+A negative path from A to B tells us that A's correction must be greater than B's. Therefore either A must move up, or B must move down (or both).
+
+We record this as a conflict between two signed choices: A-up and B-down.
+
+As more conflicts appear, we find a smallest collection of signed choices touching every recorded conflict. This is a classical graph problem, called bipartite vertex cover. We use its solution to choose the next candidate set, but the original constraints still decide whether the candidate really works.
+
+If too many conflicts share one signed choice, a limited repair budget can force that choice. This lets us shrink the search. If there are too many remaining conflicts for the remaining budget to cover, we can stop.
+
+The key is that each unsuccessful test teaches us something new. We do not need to discover every conflict in the network in advance.
+
+## Proving that nothing smaller works
+
+A working repair is only half of an optimal answer. How do we prove that no smaller repair exists?
+
+Return to the first experiment's three points. The path A → B demands either A-up or B-down. The path B → C demands either B-up or C-down.
+
+Notice something important: these are different signed choices. Even though the paths share B, changing B in just one direction cannot pay for both paths.
+
+More generally, suppose we find twelve negative paths with twelve distinct starting points and twelve distinct ending points. A point may be the start of one path and the end of another. But a single correction has only one sign: up or down. It can therefore account for at most one of these paths.
+
+At least twelve entries must change.
+
+That collection of paths is a **certificate**: a small piece of evidence that someone else can check without repeating the search.
+
+A successful repair using twelve changes, together with a certificate proving eleven changes insufficient, establishes optimality for that instance.
+
+## Our main mathematical result
+
+The working manuscript argues that a repair budget of $s$ can be decided using at most a number of local feasibility tests proportional to $(s+1)^2$. In contrast to naive branching, this query bound grows polynomially in the allowed number of changes.
+
+When a repair budget is impossible, the algorithm can return either a genuine negative cycle or $s+1$ negative paths with distinct origins and distinct destinations. In the latter case the certificate uses at most $(s+1)^2$ edge references.
+
+That bound on certificate size is particularly useful: a verifier can inspect the referenced edges and their weights, without rerunning the optimization.
+
+There are assumptions. We are given an index of the network's incident edges and a complete list of initially violated constraints. Constructing and maintaining that index is not included in the running-time claim. The objective assigns equal cost to changing each entry. Dense, high-degree parts of a network can still be expensive.
+
+The contribution under investigation is this combination of local feasibility, signed negative-path conflicts, classical reductions and short certificates. None of the underlying matching or vertex-cover theorems is new.
+
+## What happened when we ran the algorithm?
+
+<RepairEvidence />
+
+The final archive compares the solver with an exhaustive reference on small synthetic graphs, including disconnected graphs, loops, parallel arrows and large integer weights. We reran the supplied seeded audit when preparing this article. Its counts reproduced exactly.
+
+Every one of the 15,850 budget decisions agreed with the reference. Every deliberately corrupted rejection certificate in the audit was rejected by the verifier.
+
+These results are encouraging checks of the implementation, not a proof of the mathematical theorem. The same seed was used; this is a reproduction, not a fresh independent dataset.
+
+An earlier experiment compared a branching prototype with a conflict-learning prototype on specially constructed synthetic graphs. At budget eleven, the former made 4,095 local queries while the latter made twelve. That illustrates the difference in search behaviour. It is not a universal speedup, and no optimized external solver was compared.
+
+## What we learned along the way
+
+Not every idea worked. Early experiments tried discarding irrelevant edges, retaining historical certificates and combining candidate corrections. Some gave large improvements on favourable synthetic graphs; others saved work on paper but lost time in practice. Historical certificate banks were brittle when the inputs changed, and dense conflicts could slow local methods.
+
+The final manuscript focuses on the exact repair objective and the ability to certify the answer, rather than claiming that every earlier optimization is useful.
+
+## Where this could lead
+
+Networks of constraints appear in many computational problems. If only a small portion needs changing, preserving the rest can be valuable.
+
+But a mathematical possibility is not yet a production tool. We have not demonstrated live trading profitability, performance superiority over industrial solvers, a complete dynamic indexing system or a weighted version of the final conflict-learning algorithm.
+
+This work is an unreviewed research contribution. The next step is independent scrutiny of the proof, a more complete literature comparison and external benchmarking. AI-assisted research and computation were used in developing the project.
+
+## Technical appendix
+
+Let $p$ be the old potential and $w_{\mathrm{new}}(u,v)$ the new edge weight. Define the reduced weight
+
+$$
+c(u,v)=w_{\mathrm{new}}(u,v)+p(u)-p(v).
+$$
+
+A correction $x$ must satisfy
+
+$$
+c(u,v)+x(u)-x(v)\ge0
+$$
+
+for every directed edge. Minimize the number of nonzero entries of $x$.
+
+A negative path from $u$ to $v$ gives $x(u)>x(v)$ by summing its inequalities. In the feasible case, negative shortest-path distance defines a strict partial order. The manuscript establishes that the minimum support equals the number of vertices minus the width of that order, using the classical antichain characterization. Dilworth's theorem relates this to a maximum bipartite matching.
+
+The final local algorithm avoids materializing that entire relation. With a proposed support $S$, contract all fixed vertices to one root, retain the least-weight parallel arc for each ordered pair, and run Bellman–Ford on the resulting graph. A witness through the root lifts either to a genuine negative cycle or a negative path between distinct fixed endpoints. It contains at most $|S|+1$ original edges.
+
+For the signed conflict graph, maintain forced vertices and residual edges. If the remaining budget is $q$, a signed vertex of residual degree greater than $q$ is mandatory. After degree reduction, more than $q^2$ residual edges imply rejection. Otherwise use a minimum bipartite cover, project to the original vertices and query the local oracle.
+
+The manuscript bounds learned conflicts by $2s^2+s+1$, plus at most one additional successful query. With $k$ initial negative reduced edges and maximum incident degree $\Delta$, its expected unit-cost time bound is
+
+$$
+O\left((s+1)^2[k+s\Delta+(s+1)^3]\right).
+$$
+
+The bound assumes trusted indexes, expected constant-time dictionary operations and unit-cost arithmetic. Index construction and updates are excluded. The full history yields a matching of $s+1$ signed conflict edges for a packing certificate. This proves budget impossibility, not necessarily global infeasibility.
+
+For a feasible instance, increasing the budget until acceptance, or exponential and binary search, finds the exact optimum. The latter adds a logarithmic factor in the optimum (with zero tested separately).
+
+## Research record and references
+
+- *Polynomial Local Repair of Dynamic Difference Constraints with Compact Optimality Certificates*, Prometheus-ARBITRAGE / 1/N, v1.0, 29 November 2026. Working manuscript, not peer reviewed.
+- Final implementation: certified.py; reference.py; support.py; cert_audit.py. Audit command: python cert_audit.py, run from the final release directory.
+- Ramalingam et al. (1999), [Solving Systems of Difference Constraints Incrementally](https://research.ibm.com/publications/solving-systems-of-difference-constraints-incrementally).
+- Zhou and Müller (2004), [Solving Systems of Difference Constraints Incrementally with Bidirectional Search](https://webdocs.cs.ualberta.ca/~mmueller/ps/2004/zhou-mueller-algorithmica.pdf).
+- Buss and Goldsmith (1993), *Nondeterminism within P*. Classical vertex-cover reduction.
+- Dilworth's decomposition theorem and König's matching-cover theorem.
+
+The related-work references are carried from the manuscript; priority and the precise overlap with prior repair-cover work remain to be verified. The full archive is not attached to this public article.
