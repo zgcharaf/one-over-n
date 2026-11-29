@@ -1,0 +1,43 @@
+<figure class="science-plate repair-demo">
+<div class="eyebrow">Experiment 02 · Repair without changing everything</div>
+<h3>Which values really have to move?</h3>
+<p class="plate-intro">Choose the vertices you allow to change. The others must stay at zero. The experiment contracts the fixed vertices to one root and checks the resulting difference constraints exactly.</p>
+<div class="plate-controls"><label>Network <select data-scenario><option value="chain">Two consecutive violations</option><option value="hidden">A hidden negative path</option><option value="cycle">An impossible cycle</option></select></label><button class="control" data-reset>Reset selection</button></div>
+<div data-picks class="plate-controls"></div>
+<svg data-network viewBox="0 0 520 190" role="img" aria-label="Directed graph with three labeled vertices and edge weights"></svg>
+<div class="plate-metrics"><div><strong data-budget>1</strong><span>vertices allowed to move</span></div><div><strong data-opt>2</strong><span>exact minimum changes</span></div><div><strong data-status>—</strong><span>chosen support</span></div></div>
+<p class="plate-result" data-repair-result aria-live="polite"></p>
+<div class="ddt-scroll"><table class="worked-table"><thead><tr><th>Constraint</th><th>Original weight</th><th>Adjusted weight</th></tr></thead><tbody data-edges></tbody></table></div>
+<p class="plate-intro" data-proof></p>
+<figcaption>Fig. 2 — Exact integer difference constraints on invented three-vertex networks. The example uses local contraction and exhaustive enumeration of all eight possible supports to find the minimum, not a browser port of the full lazy solver.</figcaption>
+</figure>
+<script>
+type Edge=[number,number,number];
+const cases:Record<string,{edges:Edge[],proof:string}>={
+chain:{edges:[[0,1,-1],[1,2,-1]],proof:'Two negative paths, A → B and B → C, have distinct origins and distinct destinations. One change at B cannot satisfy both: the first requires B to move down if A stays fixed; the second requires B to move up if C stays fixed. Two changes suffice.'},
+hidden:{edges:[[0,1,-2],[1,2,1]],proof:'The path A → B → C has total weight −1. Changing only B cannot help: summing the two constraints cancels B. One change at A or C can repair this particular graph.'},
+cycle:{edges:[[0,1,-1],[1,2,-1],[2,0,1]],proof:'The cycle has total weight −1. Corrections cancel around the cycle, so even changing every vertex cannot repair it.'}};
+function oracle(edges:Edge[],mask:number){
+const project=(v:number)=>mask&(1<<v)?v:3;
+const arcs=edges.map(([u,v,w])=>[project(u),project(v),w] as Edge);
+const d=[0,0,0,0];for(let i=0;i<4;i++){let changed=false;for(const [u,v,w] of arcs){if(d[v]>d[u]+w){d[v]=d[u]+w;changed=true}}if(!changed)return d.slice(0,3).map((v,j)=>mask&(1<<j)?v-d[3]:0);}
+return null;
+}
+const names=['A','B','C'];const pop=(m:number)=>names.filter((_,i)=>m&(1<<i)).length;
+for(const root of document.querySelectorAll('.repair-demo')){
+const selector=root.querySelector<HTMLSelectElement>('[data-scenario]')!,picks=root.querySelector('[data-picks]')!,svg=root.querySelector('[data-network]')!,body=root.querySelector<HTMLTableSectionElement>('[data-edges]')!;
+let mask=2;const checks=names.map((name,i)=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=i===1;label.append(input,'Allow '+name+' to change');picks.append(label);input.onchange=()=>{mask=checks.reduce((m,c,j)=>m|(c.checked?1<<j:0),0);draw()};return input});
+function draw(){const {edges,proof}=cases[selector.value];const solution=oracle(edges,mask);
+const opt=Math.min(...Array.from({length:8},(_,m)=>oracle(edges,m)!==null?pop(m):Infinity));
+const put=(key:string,value:string)=>{root.querySelector('[data-'+key+']')!.textContent=value};
+put('budget',String(pop(mask)));put('opt',Number.isFinite(opt)?String(opt):'None');put('status',solution?'Feasible':'Fails');put('proof',proof);
+put('repair-result',solution?'A feasible correction is '+names.map((n,i)=>n+' = '+solution[i]).join(', ')+'. Every adjusted weight is nonnegative.':Number.isFinite(opt)?'No correction restricted to your selected vertices works. Try allowing other vertices to move.':'The entire system is infeasible, regardless of which vertices move.');
+body.replaceChildren();edges.forEach(([u,v,w])=>{const tr=body.insertRow();[names[u]+' → '+names[v],String(w),solution?String(w+solution[u]-solution[v]):'—'].forEach(val=>{tr.insertCell().textContent=val})});
+const xs=[75,260,445];svg.innerHTML='<defs><marker id="repair-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#405778"/></marker></defs>';
+edges.forEach(([u,v,w])=>{const adjusted=solution?w+solution[u]-solution[v]:w;const color=adjusted<0?'#9B5035':'#326B70';const reverse=u>v;const path=reverse?'M445 95 Q260 188 75 95':'M'+(xs[u]+30)+' 60 H'+(xs[v]-32);
+svg.insertAdjacentHTML('beforeend','<path d="'+path+'" stroke="'+color+'" stroke-width="2.5" fill="none" marker-end="url(#repair-arrow)"/><text x="'+((xs[u]+xs[v])/2)+'" y="'+(reverse?153:45)+'" text-anchor="middle" font-size="15" fill="'+color+'">'+(solution?w+' → '+adjusted:w)+'</text>')});
+names.forEach((name,i)=>{const chosen=Boolean(mask&(1<<i));svg.insertAdjacentHTML('beforeend','<circle cx="'+xs[i]+'" cy="60" r="29" fill="'+(chosen?'#405778':'#E9DCD0')+'" stroke="#405778"/><text x="'+xs[i]+'" y="66" text-anchor="middle" font-size="19" fill="'+(chosen?'white':'#292D2C')+'">'+name+'</text><text x="'+xs[i]+'" y="111" text-anchor="middle" font-size="13" fill="#685E56">'+(solution?'x = '+solution[i]:chosen?'may move':'fixed at 0')+'</text>')});
+}
+selector.onchange=draw;root.querySelector<HTMLButtonElement>('[data-reset]')!.onclick=()=>{mask=2;checks.forEach((c,i)=>c.checked=i===1);draw()};draw();
+}
+</script>
