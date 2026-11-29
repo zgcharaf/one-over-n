@@ -1,0 +1,26 @@
+<figure class="science-plate fx-demo">
+<div class="eyebrow">Experiment 01 · From money to mathematics</div>
+<h3>Can you return with more than you started with?</h3>
+<p class="plate-intro">Start with 100 imaginary euros, exchange them into dollars, then pounds, then euros again. Change the final exchange rate. All rates are invented and fees are ignored.</p>
+<div class="plate-controls"><label>EUR received per GBP <input data-rate type="range" min="1.00" max="1.30" step="0.01" value="1.20"/><output data-rate-text>1.20</output></label></div>
+<svg viewBox="0 0 520 230" role="img" aria-label="Three currency conversions in a closed loop">
+<defs><marker id="fxarrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#326B70"/></marker></defs>
+<g fill="none" stroke="#326B70" stroke-width="2" marker-end="url(#fxarrow)"><path d="M92 93 L222 49"/><path d="M298 49 L428 93"/><path d="M428 141 Q260 216 92 141"/></g>
+<g fill="#F5EBE0" stroke="#405778" stroke-width="1.5"><circle cx="60" cy="117" r="36"/><circle cx="260" cy="35" r="34"/><circle cx="460" cy="117" r="36"/></g>
+<g text-anchor="middle" fill="#292D2C" font-size="16"><text x="60" y="122">EUR</text><text x="260" y="40">USD</text><text x="460" y="122">GBP</text></g>
+<g text-anchor="middle" fill="#405778" font-size="14"><text x="144" y="56">× 1.10</text><text x="376" y="56">× 0.80</text><text x="260" y="204" data-svg-rate>× 1.20</text></g>
+<text x="260" y="126" text-anchor="middle" font-size="24" fill="#405778" data-svg-end>105.60 EUR</text>
+<text x="260" y="147" text-anchor="middle" font-size="12" fill="#685E56">returned to starting currency</text>
+</svg>
+<div class="plate-metrics"><div><strong data-product>1.056</strong><span>product of rates</span></div><div><strong data-log>−0.0545</strong><span>sum of negative logarithms</span></div><div><strong data-profit>+5.60</strong><span>imaginary euros gained</span></div></div>
+<p class="plate-result" data-fx-result aria-live="polite"></p>
+<figcaption>Fig. 1 — A toy exchange loop. A product above one is equivalent to a sum of negative logarithms below zero. This is not a live market or a trading recommendation.</figcaption>
+</figure>
+<script>
+for(const root of document.querySelectorAll('.fx-demo')){
+const rate=root.querySelector<HTMLInputElement>('[data-rate]')!;
+function draw(){const r=Number(rate.value),p=1.1*.8*r,log=-Math.log(p),profit=100*(p-1);
+const put=(key:string,value:string)=>{root.querySelector('[data-'+key+']')!.textContent=value};
+put('rate-text',r.toFixed(2));put('svg-rate','× '+r.toFixed(2));put('svg-end',(100*p).toFixed(2)+' EUR');put('product',p.toFixed(4));put('log',log.toFixed(4));put('profit',(profit>=0?'+':'')+profit.toFixed(2));put('fx-result',p>1+1e-10?'The loop returns more than 100. Its transformed weights form a negative cycle.':p<1-1e-10?'This loop loses money in the toy model. Its total transformed weight is positive.':'The loop breaks even. Its total weight is zero.');}rate.addEventListener('input',draw);draw();
+}
+</script>
